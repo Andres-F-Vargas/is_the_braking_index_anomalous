@@ -3,18 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pulsar Braking Index Variance Calculator</title>
+    <title>Is your braking index measurement anomalous?</title>
+    <script>
+    MathJax = {
+        tex: {
+            inlineMath: [['\\(', '\\)']],
+            displayMath: [['\\[', '\\]']]
+        }
+    };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
     <style>
         :root {
-            --bg:      #f7f8fa;
-            --card:    #ffffff;
-            --border:  #dde1e7;
-            --primary: #1e3a5f;
-            --accent:  #2b6cb0;
-            --text:    #1a202c;
-            --muted:   #718096;
-            --ok:      #276749;
-            --warn:    #975a16;
+            --bg:       #f0f4f8;
+            --card:     #ffffff;
+            --border:   #d4dde8;
+            --primary:  #1a3558;
+            --accent:   #2563eb;
+            --text:     #1e293b;
+            --muted:    #64748b;
+            --ok:       #15803d;
+            --ok-bg:    #f0fdf4;
+            --ok-border:#86efac;
+            --warn:     #92400e;
+            --warn-bg:  #fffbeb;
+            --warn-border:#fcd34d;
+            --mono:     'Courier New', 'Menlo', monospace;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,46 +38,80 @@
             background: var(--bg);
             color: var(--text);
             min-height: 100vh;
-            padding: 2.5rem 1rem;
         }
 
-        .container { max-width: 660px; margin: 0 auto; }
+        /* ── Hero banner ── */
+        .hero {
+            background: linear-gradient(135deg, #0f2744 0%, #1a3f6f 60%, #1e4d8c 100%);
+            color: #ffffff;
+            padding: 3rem 1.5rem 2.5rem;
+            text-align: center;
+        }
 
-        header { margin-bottom: 2rem; }
-
-        h1 {
-            font-size: 1.45rem;
+        .hero h1 {
+            font-size: clamp(1.4rem, 3.5vw, 2rem);
             font-weight: 700;
-            color: var(--primary);
-            margin-bottom: 0.35rem;
+            letter-spacing: -0.02em;
+            line-height: 1.25;
+            margin-bottom: 1rem;
         }
 
-        .subtitle {
+        .hero .citation {
+            font-size: 0.82rem;
+            color: #93c5fd;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero .citation a {
+            color: #93c5fd;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .hero .method-box {
+            max-width: 640px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px;
+            padding: 1.1rem 1.4rem;
             font-size: 0.88rem;
-            color: var(--muted);
-            line-height: 1.5;
+            color: #cbd5e1;
+            line-height: 1.7;
+            text-align: left;
         }
 
+        .hero .method-box p + p { margin-top: 0.6rem; }
+
+        /* ── Page body ── */
+        .page-body {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 2rem 1rem 3rem;
+        }
+
+        /* ── Cards ── */
         .card {
             background: var(--card);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 10px;
             padding: 1.5rem;
             margin-bottom: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
         }
 
         .card-title {
-            font-size: 0.85rem;
-            font-weight: 600;
+            font-size: 0.78rem;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.08em;
             color: var(--muted);
             margin-bottom: 1.2rem;
-            padding-bottom: 0.6rem;
+            padding-bottom: 0.65rem;
             border-bottom: 1px solid var(--border);
         }
 
+        /* ── Inputs ── */
         .input-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -72,176 +120,283 @@
 
         .field { display: flex; flex-direction: column; gap: 0.3rem; }
 
-        label {
-            font-size: 0.875rem;
-            font-weight: 500;
-        }
+        label { font-size: 0.875rem; font-weight: 500; }
 
-        label .unit {
-            font-weight: 400;
-            color: var(--muted);
-            font-size: 0.8rem;
-        }
+        label .unit { font-weight: 400; color: var(--muted); font-size: 0.8rem; }
 
-        .hint {
-            font-size: 0.75rem;
-            color: var(--muted);
-        }
+        .hint { font-size: 0.74rem; color: var(--muted); }
 
         input[type="number"] {
-            padding: 0.5rem 0.7rem;
+            padding: 0.5rem 0.75rem;
             border: 1px solid var(--border);
-            border-radius: 5px;
+            border-radius: 6px;
             font-size: 0.92rem;
-            font-family: 'Courier New', monospace;
+            font-family: var(--mono);
             width: 100%;
-            background: #fdfdfd;
+            background: #fafbfc;
             transition: border-color 0.15s, box-shadow 0.15s;
         }
 
         input[type="number"]:focus {
             outline: none;
             border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(43,108,176,0.12);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
         }
 
         button {
             display: block;
             width: 100%;
             margin-top: 1.2rem;
-            padding: 0.65rem;
+            padding: 0.7rem;
             background: var(--primary);
-            color: white;
+            color: #fff;
             border: none;
-            border-radius: 5px;
+            border-radius: 6px;
             font-size: 0.95rem;
             font-weight: 600;
             cursor: pointer;
             letter-spacing: 0.02em;
-            transition: background 0.15s;
+            transition: background 0.15s, transform 0.1s;
         }
 
         button:hover { background: var(--accent); }
+        button:active { transform: scale(0.99); }
 
         .error {
             margin-top: 0.75rem;
             padding: 0.55rem 0.8rem;
-            background: #fff5f5;
-            border: 1px solid #fc8181;
-            border-radius: 5px;
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            border-radius: 6px;
             font-size: 0.84rem;
-            color: #c53030;
+            color: #991b1b;
             display: none;
         }
 
+        /* ── Results ── */
         #results { display: none; }
 
-        .rho-row {
+        .rho-line {
             display: flex;
-            gap: 2rem;
-            margin-bottom: 0.9rem;
+            align-items: baseline;
+            gap: 0.5rem;
             flex-wrap: wrap;
+            margin-bottom: 1rem;
         }
 
-        .rho-block .rho-label {
-            font-size: 0.75rem;
+        .rho-label-text {
+            font-size: 0.85rem;
             color: var(--muted);
-            margin-bottom: 0.2rem;
+            white-space: nowrap;
         }
 
-        .rho-block .rho-value {
-            font-family: 'Courier New', monospace;
-            font-size: 1.05rem;
-            font-weight: 600;
+        .rho-eq {
+            font-family: var(--mono);
+            font-size: 1.45rem;
+            font-weight: 700;
             color: var(--primary);
+            letter-spacing: -0.01em;
+        }
+
+        .rho-pm {
+            font-family: var(--mono);
+            font-size: 1.1rem;
+            color: var(--muted);
         }
 
         .range-note {
             font-size: 0.8rem;
-            margin-bottom: 1.2rem;
-            padding: 0.45rem 0.7rem;
-            border-radius: 4px;
+            padding: 0.45rem 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1.3rem;
         }
 
-        .range-note.ok   { background: #f0fff4; color: var(--ok);   border: 1px solid #9ae6b4; }
-        .range-note.warn { background: #fffaf0; color: var(--warn); border: 1px solid #f6ad55; }
+        .range-note.ok {
+            background: var(--ok-bg);
+            border: 1px solid var(--ok-border);
+            color: var(--ok);
+        }
 
+        .range-note.warn {
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: var(--warn);
+        }
+
+        /* ── Variance table ── */
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.88rem;
+            font-size: 0.87rem;
+            margin-top: 0.25rem;
         }
 
         th {
             text-align: left;
             padding: 0.5rem 0.7rem;
-            font-size: 0.78rem;
+            font-size: 0.75rem;
             font-weight: 600;
             color: var(--muted);
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            background: #f4f6f9;
+            background: #f8fafc;
             border-bottom: 2px solid var(--border);
         }
 
         td {
             padding: 0.55rem 0.7rem;
-            border-bottom: 1px solid #edf0f4;
-            font-family: 'Courier New', monospace;
+            border-bottom: 1px solid #eef2f7;
+            font-family: var(--mono);
         }
 
         td.label-cell {
             font-family: 'Segoe UI', system-ui, sans-serif;
-            color: var(--muted);
             font-size: 0.82rem;
+            color: var(--muted);
         }
 
-        tr.mle-row { background: #ebf4ff; }
-
+        tr.mle-row { background: #eff6ff; }
         tr.mle-row td { font-weight: 600; }
+        tr.mle-row td.label-cell { color: var(--accent); font-weight: 600; }
 
-        tr.mle-row td.label-cell {
-            color: var(--accent);
-            font-weight: 600;
-        }
-
-        .formula-note {
+        .footnote {
             margin-top: 1.1rem;
-            font-size: 0.78rem;
+            font-size: 0.75rem;
             color: var(--muted);
             line-height: 1.6;
         }
 
-        .formula-note code {
-            background: #f0f2f5;
+        .footnote code {
+            background: #f1f5f9;
             padding: 0.1em 0.35em;
             border-radius: 3px;
+            font-size: 0.8rem;
+        }
+
+        /* ── MathJax color on dark hero background ── */
+        .hero .method-box mjx-container { color: #e2e8f0; }
+        .hero .method-box mjx-container[display="true"] {
+            margin: 0.9rem auto;
+        }
+
+        /* ── Optional n input separator ── */
+        .optional-sep {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 1.2rem 0 1rem;
+            color: var(--muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+        .optional-sep::before,
+        .optional-sep::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* ── Verdict banner ── */
+        .verdict {
+            display: none;
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 1.3rem;
+        }
+        .verdict .verdict-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.3rem;
+        }
+        .verdict .verdict-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        .verdict .verdict-detail {
             font-size: 0.82rem;
+            line-height: 1.5;
+        }
+
+        .verdict.not-anomalous {
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            color: #14532d;
+        }
+        .verdict.mildly-anomalous {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            color: #78350f;
+        }
+        .verdict.very-anomalous {
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #7f1d1d;
         }
     </style>
 </head>
 <body>
-<div class="container">
 
-    <header>
-        <h1>Braking Index Variance — Timing Noise</h1>
-        <p class="subtitle">
-            Infers the timing noise amplitude ρ from RMS residuals via MLE,
-            then computes σ²(n) = ρ² F₀² / (Ḟ₀⁴ T<sub>obs</sub>)
-            with a ±1 dex uncertainty on ρ.
+<!-- ── Hero ── -->
+<div class="hero">
+    <h1>Is your braking index measurement anomalous?</h1>
+    <p class="citation">
+        Based on
+        <a href="https://academic.oup.com/mnras/article/522/4/4880/7150689" target="_blank" rel="noopener">
+            Vargas &amp; Melatos (2023), MNRAS 522, 4880
+        </a>
+    </p>
+    <div class="method-box">
+        <p>
+            Stochastic temporal wandering of the spin frequency \(\nu\) in
+            rotation-powered pulsars—i.e.&nbsp;the achromatic component of timing noise
+            unrelated to interstellar propagation—introduces uncertainty in measurements
+            of the secular braking torque and hence the braking index \(n\). As shown by
+            Vargas &amp; Melatos through analytic arguments and Monte Carlo simulations,
+            the variance of the measured braking index scales with the square of the
+            timing noise amplitude and inversely with the observing span. In particular,
+            the variance can be written as
         </p>
-    </header>
+        \[
+            \mathrm{Var}(n) \;=\; \frac{\rho^{2}\,\nu_{0}^{2}}{\dot{\nu}_{0}^{4}\;T_{\mathrm{obs}}},
+        \]
+        <p>
+            where \(\rho\) is the timing noise amplitude, and \(\nu_0\), \(\dot{\nu}_0\)
+            are the secular spin frequency and its derivative. The anomalous regime
+            \(\mathrm{Var}(n)\gg 1\) arises when timing noise dominates over the secular
+            spin-down on timescales shorter than the stellar damping timescale, leading to
+            large apparent deviations from the canonical electromagnetic value \(n\sim 3\).
+        </p>
+        <p>
+            Given the RMS timing residuals from a pulsar timing solution, \(\rho\) is
+            inferred via maximum-likelihood estimation assuming a log-normal noise model,
+            and an uncertainty of \(\pm 1\) dex is propagated into \(\mathrm{Var}(n)\).
+            When \(\mathrm{Var}(n)\gg 1\), the measured braking index is likely dominated
+            by stochastic fluctuations rather than the underlying torque; conversely, when
+            \(\mathrm{Var}(n)\ll 1\), the measurement is expected to reflect the secular
+            braking mechanism.
+        </p>
+    </div>
+</div>
 
+<!-- ── Body ── -->
+<div class="page-body">
+
+    <!-- Inputs -->
     <div class="card">
         <div class="card-title">Timing Solution Parameters</div>
         <div class="input-grid">
             <div class="field">
                 <label>F₀ <span class="unit">(Hz)</span></label>
-                <input type="number" id="F0" placeholder="e.g. 10.5" step="any">
+                <input type="number" id="F0" placeholder="e.g. 8.74" step="any">
             </div>
             <div class="field">
-                <label>Ḟ₀ / F₁ <span class="unit">(Hz s⁻¹)</span></label>
-                <input type="number" id="F1" placeholder="e.g. -3.5e-12" step="any">
+                <label>Ḟ₀ <span class="unit">(Hz s⁻¹)</span></label>
+                <input type="number" id="F1" placeholder="e.g. -8.7e-13" step="any">
                 <span class="hint">Typically negative (spin-down)</span>
             </div>
             <div class="field">
@@ -250,57 +405,65 @@
             </div>
             <div class="field">
                 <label>RMS residuals <span class="unit">(seconds)</span></label>
-                <input type="number" id="rms" placeholder="e.g. 1e-6" step="any" min="0">
+                <input type="number" id="rms" placeholder="e.g. 1e-4" step="any" min="0">
             </div>
         </div>
+        <div class="optional-sep">optional</div>
+        <div class="field">
+            <label>Measured braking index <em>n</em> <span class="unit">(dimensionless)</span></label>
+            <input type="number" id="n_meas" placeholder="e.g. -27.5  or  3.1" step="any">
+            <span class="hint">If provided, the tool will assess whether your measurement is anomalous.</span>
+        </div>
+
         <button onclick="calculate()">Calculate</button>
         <div class="error" id="error"></div>
     </div>
 
+    <!-- Results -->
     <div class="card" id="results">
-        <div class="card-title">Results</div>
+        <div class="card-title">Inferred Timing Noise Amplitude</div>
 
-        <div class="rho-row">
-            <div class="rho-block">
-                <div class="rho-label">Inferred ρ̂  (MLE)</div>
-                <div class="rho-value" id="rho_hat_sci">—</div>
-            </div>
-            <div class="rho-block">
-                <div class="rho-label">log₁₀(ρ̂)</div>
-                <div class="rho-value" id="rho_hat_log">—</div>
-            </div>
+        <div class="rho-line">
+            <span class="rho-label-text">log₁₀(ρ̂) =</span>
+            <span class="rho-eq" id="rho_hat_log">—</span>
+            <span class="rho-pm">± 1</span>
         </div>
 
         <div class="range-note" id="range_note"></div>
+
+        <!-- Verdict (only shown if n was provided) -->
+        <div class="verdict" id="verdict">
+            <div class="verdict-label">Assessment</div>
+            <div class="verdict-title" id="verdict_title">—</div>
+            <div class="verdict-detail" id="verdict_detail">—</div>
+        </div>
+
+        <div class="card-title" style="margin-top:0.5rem;">Braking Index Variance</div>
 
         <table>
             <thead>
                 <tr>
                     <th>Case</th>
-                    <th>ρ</th>
                     <th>log₁₀(ρ)</th>
                     <th>Var(n)</th>
                     <th>σ(n)</th>
                 </tr>
             </thead>
             <tbody>
-                <tr id="row_lower">
+                <tr>
                     <td class="label-cell">ρ̂ / 10</td>
-                    <td id="rho_lower_sci">—</td>
                     <td id="rho_lower_log">—</td>
                     <td id="var_lower">—</td>
                     <td id="std_lower">—</td>
                 </tr>
-                <tr class="mle-row" id="row_mle">
+                <tr class="mle-row">
                     <td class="label-cell">ρ̂  (MLE)</td>
-                    <td id="rho_mle_sci">—</td>
                     <td id="rho_mle_log">—</td>
                     <td id="var_mle">—</td>
                     <td id="std_mle">—</td>
                 </tr>
-                <tr id="row_upper">
+                <tr>
                     <td class="label-cell">10 · ρ̂</td>
-                    <td id="rho_upper_sci">—</td>
                     <td id="rho_upper_log">—</td>
                     <td id="var_upper">—</td>
                     <td id="std_upper">—</td>
@@ -308,13 +471,12 @@
             </tbody>
         </table>
 
-        <div class="formula-note">
-            MLE inversion:
-            <code>ρ̂ = rms · √1.3125 · 160π⁶ · F₀² / (0.45 · T<sub>obs</sub><sup>5/2</sup>)</code>
+        <div class="footnote">
+            MLE: <code>ρ̂ = rms · √(1 + C₀/C₁²) · √(160π⁶) · F₀ / (C₁ · T<sub>obs</sub><sup>5/2</sup>)</code>
             &nbsp;·&nbsp;
             Variance: <code>ρ² F₀² / (Ḟ₀⁴ T<sub>obs</sub>)</code>
             &nbsp;·&nbsp;
-            T<sub>obs</sub> converted internally to seconds.
+            T<sub>obs</sub> converted to seconds internally.
         </div>
     </div>
 
@@ -346,51 +508,86 @@
         if (Tdays <= 0) { showError('T_obs must be positive.'); return; }
         if (rms <= 0)   { showError('RMS residuals must be positive.'); return; }
 
-        // Convert T_obs days → seconds
+        // T_obs days → seconds
         const T = Tdays * 86400.0;
 
         // Constants from the log-normal model
-        const C1              = 0.45;
-        const C0_over_C1sq    = 0.3125;                       // C0 / C1²
-        const pi6             = Math.pow(Math.PI, 6);
+        const C1           = 0.45;
+        const C0_over_C1sq = 0.3125;
+        const pi6          = Math.pow(Math.PI, 6);
 
-        // MLE inversion: ρ̂ = rms · √(1 + C0/C1²) · 160π⁶ · F0² / (C1 · T^(5/2))
-        const rho_hat = rms * Math.sqrt(1.0 + C0_over_C1sq) * 160.0 * pi6
-                        * F0 * F0 / (C1 * Math.pow(T, 2.5));
+        // MLE inversion: ρ̂ = rms · √(1 + C0/C1²) · √(160π⁶) · F0 / (C1 · T^(5/2))
+        const sqrt160pi6 = Math.sqrt(160.0 * pi6);
+        const rho_hat    = rms * Math.sqrt(1.0 + C0_over_C1sq) * sqrt160pi6 * F0
+                           / (C1 * Math.pow(T, 2.5));
 
-        const log10_rho_hat = Math.log10(rho_hat);
+        const log10_rho = Math.log10(rho_hat);
 
         // Three ρ values: ρ̂/10, ρ̂, 10·ρ̂
         const rho_vals = [rho_hat / 10.0, rho_hat, rho_hat * 10.0];
 
         // Variance: ρ² · F0² / (F1⁴ · T)
-        const F1_4 = Math.pow(F1, 4);   // positive for any real F1
+        const F1_4     = Math.pow(F1, 4);
         const variances = rho_vals.map(r => (r * r * F0 * F0) / (F1_4 * T));
 
-        // --- Fill ρ̂ summary ---
-        document.getElementById('rho_hat_sci').textContent = fmt(rho_hat);
-        document.getElementById('rho_hat_log').textContent = log10_rho_hat.toFixed(2);
+        // ρ̂ headline
+        document.getElementById('rho_hat_log').textContent = log10_rho.toFixed(2);
 
         // Range sanity check
         const rangeEl = document.getElementById('range_note');
-        if (log10_rho_hat >= -25 && log10_rho_hat <= -18) {
+        if (log10_rho >= -25 && log10_rho <= -18) {
             rangeEl.className = 'range-note ok';
-            rangeEl.textContent = '✓  log₁₀(ρ̂) = ' + log10_rho_hat.toFixed(2)
-                                + ' — within the expected range [−25, −18].';
+            rangeEl.textContent = '✓  Within the expected range log₁₀(ρ) ∈ [−25, −18].';
         } else {
             rangeEl.className = 'range-note warn';
-            rangeEl.textContent = '⚠  log₁₀(ρ̂) = ' + log10_rho_hat.toFixed(2)
-                                + ' — outside the typical range [−25, −18]. Check your inputs.';
+            rangeEl.textContent = '⚠  log₁₀(ρ̂) = ' + log10_rho.toFixed(2)
+                                + ' is outside the typical range [−25, −18] — check your inputs.';
         }
 
-        // --- Fill table ---
-        const rows   = ['lower', 'mle', 'upper'];
+        // Variance table
+        const ids = ['lower', 'mle', 'upper'];
         rho_vals.forEach((r, i) => {
-            document.getElementById('rho_' + rows[i] + '_sci').textContent = fmt(r);
-            document.getElementById('rho_' + rows[i] + '_log').textContent = (log10_rho_hat + (i - 1)).toFixed(2);
-            document.getElementById('var_' + rows[i]).textContent           = fmt(variances[i]);
-            document.getElementById('std_' + rows[i]).textContent           = fmt(Math.sqrt(variances[i]));
+            document.getElementById('rho_' + ids[i] + '_log').textContent = (log10_rho + (i - 1)).toFixed(2);
+            document.getElementById('var_' + ids[i]).textContent           = fmt(variances[i]);
+            document.getElementById('std_' + ids[i]).textContent           = fmt(Math.sqrt(variances[i]));
         });
+
+        // ── Verdict ──
+        const n_raw  = document.getElementById('n_meas').value.trim();
+        const verdictEl = document.getElementById('verdict');
+        if (n_raw !== '') {
+            const n_val   = parseFloat(n_raw);
+            const sigma_n = Math.sqrt(variances[1]);   // MLE (central) σ(n)
+            const ratio   = Math.abs(n_val) / sigma_n; // |n| / σ(n)
+
+            let cls, title, detail;
+            if (ratio > 10) {
+                cls    = 'not-anomalous';
+                title  = 'Not anomalous';
+                detail = '|n| / σ(n) = ' + ratio.toFixed(1)
+                       + ' — the measured braking index is much larger than the timing-noise floor.'
+                       + ' Timing noise alone is unlikely to explain this measurement.';
+            } else if (ratio > 1) {
+                cls    = 'mildly-anomalous';
+                title  = 'Mildly anomalous';
+                detail = '|n| / σ(n) = ' + ratio.toFixed(1)
+                       + ' — the measured braking index is only moderately larger than the timing-noise floor.'
+                       + ' Timing noise may partially contribute to this measurement.';
+            } else {
+                cls    = 'very-anomalous';
+                title  = 'Very anomalous';
+                detail = '|n| / σ(n) = ' + ratio.toFixed(2)
+                       + ' — the measured braking index is comparable to or smaller than the timing-noise floor.'
+                       + ' This measurement is likely dominated by timing noise.';
+            }
+
+            verdictEl.className    = 'verdict ' + cls;
+            verdictEl.style.display = 'block';
+            document.getElementById('verdict_title').textContent  = title;
+            document.getElementById('verdict_detail').textContent = detail;
+        } else {
+            verdictEl.style.display = 'none';
+        }
 
         document.getElementById('results').style.display = 'block';
     }
